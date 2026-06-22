@@ -15,7 +15,16 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { objection, childName, currentWinner, age } = req.body || {};
+    // قراءة الجسم بشكل آمن (قد يصل كنص أو ككائن حسب البيئة)
+    let body = req.body;
+    if (!body || typeof body === 'string') {
+      try {
+        body = body ? JSON.parse(body) : {};
+      } catch {
+        body = {};
+      }
+    }
+    const { objection, childName, currentWinner, age } = body || {};
 
     if (!objection || objection.trim().length < 10) {
       res.status(400).json({ error: 'النص قصير جدًا للتحليل.' });
@@ -50,7 +59,11 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         system_instruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: { temperature: 0.4, maxOutputTokens: 600 },
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: 1200,
+          thinkingConfig: { thinkingBudget: 0 },
+        },
       }),
     });
 
@@ -61,9 +74,17 @@ export default async function handler(req, res) {
     }
 
     const data = await gemRes.json();
-    const analysis =
-      data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim() ||
-      'تعذّر استخراج التحليل.';
+    const cand = data?.candidates?.[0];
+    const analysis = cand?.content?.parts?.map(p => p.text).filter(Boolean).join('').trim();
+
+    if (!analysis) {
+      const reason = cand?.finishReason || 'UNKNOWN';
+      res.status(200).json({
+        analysis: 'تعذّر إنتاج تحليل كافٍ هذه المرة. حاول كتابة أسبابك بتفصيل أوضح (المصالح التعليمية أو الصحية أو الاستقرار)، أو تواصل مع المحامي مباشرة.',
+        note: 'finish: ' + reason,
+      });
+      return;
+    }
 
     res.status(200).json({ analysis });
   } catch (e) {
