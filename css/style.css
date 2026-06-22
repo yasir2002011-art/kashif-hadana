@@ -356,3 +356,167 @@ button:focus-visible { outline: 3px solid var(--gold-soft); outline-offset: 1px;
   *, *::before, *::after { transition: none !important; animation: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* ============================================================
+   إضافات النسخة الثانية: عداد، واتساب، تحليل AI، استئناف
+   ============================================================ */
+
+/* عداد المستخدمين في الترويسة */
+.site-header { position: relative; }
+.visitor-counter {
+  position: absolute;
+  top: 50%; left: clamp(16px, 5vw, 56px);
+  transform: translateY(-50%);
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,.1);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  padding: 7px 16px;
+  color: #fff;
+  backdrop-filter: blur(4px);
+}
+.visitor-counter .vc-num { font-family: var(--f-display); font-size: 1.15rem; color: var(--gold); font-weight: 700; }
+.visitor-counter .vc-label { font-size: .8rem; opacity: .85; }
+.visitor-counter .vc-icon { font-size: 1rem; }
+
+/* زر واتساب عائم ثابت */
+.wa-fab {
+  position: fixed;
+  bottom: 22px; left: 22px;
+  display: flex; align-items: center; gap: 9px;
+  background: #25D366;
+  color: #fff;
+  text-decoration: none;
+  padding: 13px 20px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-family: var(--f-body);
+  box-shadow: 0 8px 24px rgba(37,211,102,.4);
+  z-index: 55;
+  transition: transform .18s, box-shadow .18s;
+}
+.wa-fab:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(37,211,102,.55); }
+.wa-fab svg { flex: none; }
+
+/* زر واتساب داخل تنبيه المحامي */
+.banner-wa {
+  display: inline-block;
+  margin-inline-start: 10px;
+  background: #25D366;
+  color: #fff;
+  text-decoration: none;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: .88rem;
+}
+
+/* زر وقسم التحليل بالذكاء الاصطناعي */
+.analyze-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.btn-analyze:disabled { opacity: .5; cursor: not-allowed; }
+.analyze-hint { font-size: .8rem; color: #6a7268; }
+.analyze-out { margin-top: 14px; }
+.ai-loading {
+  padding: 14px; text-align: center; color: var(--green-700);
+  border: 1px dashed var(--green-700); border-radius: 10px; background: var(--green-100);
+}
+.ai-card {
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fffdf6;
+}
+.ai-card-head {
+  background: var(--gold-soft);
+  padding: 10px 16px;
+  font-family: var(--f-display);
+  color: var(--green-900);
+  border-bottom: 1px solid var(--gold);
+}
+.ai-card-body { padding: 14px 18px; line-height: 1.9; }
+.ai-wa { margin: 0 18px 16px; }
+
+/* خدمة الاستئناف */
+.appeal-box {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  background: linear-gradient(135deg, var(--green-100), #fff);
+}
+.appeal-head {
+  font-family: var(--f-display);
+  color: var(--green-900);
+  font-size: 1.05rem;
+  margin-bottom: 6px;
+}
+.appeal-box p { margin: 4px 0 12px; font-size: .92rem; }
+.btn-appeal {
+  display: inline-block;
+  background: #25D366;
+  color: #fff;
+  text-decoration: none;
+  padding: 10px 22px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.btn-appeal:hover { background: #1eb955; }
+
+@media (max-width: 760px) {
+  .visitor-counter { position: static; transform: none; margin-top: 14px; justify-content: center; }
+  .wa-fab span { display: none; }
+  .wa-fab { padding: 14px; }
+}
+
+/* ============================================================
+   كتلة المجتمع: فيديو التصويت + تيك توك + الشكاوى
+   ============================================================ */
+.community {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 2px dashed var(--line);
+}
+.vote-card {
+  border: 1px solid var(--gold);
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: linear-gradient(135deg, var(--gold-soft), #fff);
+}
+.vote-head {
+  font-family: var(--f-display);
+  color: var(--green-900);
+  font-size: 1.08rem;
+  margin-bottom: 4px;
+}
+.vote-video {
+  width: 100%;
+  max-width: 320px;
+  display: block;
+  margin: 12px auto 0;
+  border-radius: 12px;
+  background: #000;
+  aspect-ratio: 9 / 16;
+}
+.community-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.community-links .btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.btn-tiktok {
+  background: #000;
+  color: #fff;
+  border: 1px solid #000;
+}
+.btn-tiktok:hover { background: #111; }
+.btn-feedback {
+  background: #fff;
+  color: var(--green-900);
+  border: 1px solid var(--green-700);
+}
+.btn-feedback:hover { background: var(--green-100); }
+
+@media (max-width: 760px) {
+  .community-links .btn { flex: 1 1 100%; justify-content: center; }
+}

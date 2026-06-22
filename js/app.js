@@ -41,7 +41,7 @@ const state = {
 };
 
 function newChild() {
-  return { name: '', gender: '', by: '', bm: '', bd: '', age: null, healthy18: null, convinced: null, objection: '' };
+  return { name: '', gender: '', by: '', bm: '', bd: '', age: null, healthy18: null, convinced: null, objection: '', analysis: null, analyzing: false };
 }
 function blankCand() {
   return { gone: null, capacity: null, care: null, disease: null,
@@ -78,22 +78,60 @@ function flagUnsure() {
 }
 
 /* ---------- عرض الخطوات ---------- */
-function render() {
+let _lastStep = -1;
+function render(opts = {}) {
   document.querySelectorAll('#stepper li').forEach(li => {
     const s = +li.dataset.step;
     li.classList.toggle('active', s === state.step);
     li.classList.toggle('done', s < state.step);
   });
+
+  // حفظ موضع التمرير الحالي قبل إعادة الرسم
+  const prevScroll = window.scrollY;
+  const stepChanged = state.step !== _lastStep;
+
   const steps = [stepIntro, stepChildren, stepSection1, stepEssentials, stepPriority, stepClaims, stepResults];
   panel.innerHTML = steps[state.step]();
-  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   bindPanel();
+
+  if (stepChanged && !opts.noScroll) {
+    // ننتقل لأعلى اللوحة فقط عند تغيّر الخطوة فعليًا
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else {
+    // إعادة رسم داخل نفس الخطوة: نُبقي الشاشة ثابتة في مكانها
+    window.scrollTo({ top: prevScroll, behavior: 'instant' in window ? 'instant' : 'auto' });
+  }
+  _lastStep = state.step;
 }
 
 function navBtns(backOk = true, nextLabel = 'التالي') {
   return `<div class="nav-row">
     ${backOk ? '<button class="btn btn-ghost" data-nav="back">السابق</button>' : '<span></span>'}
     <button class="btn btn-primary" data-nav="next">${nextLabel}</button>
+  </div>`;
+}
+
+/* ===== كتلة مشتركة: فيديو التصويت + تيك توك + الشكاوى ===== */
+function communityBlock(place) {
+  return `
+  <div class="community">
+    <div class="vote-card">
+      <div class="vote-head"><span aria-hidden="true">🗳️</span> شاهد طريقة التصويت لدعم الموقع في هاكاثون قبيلة</div>
+      <p class="muted small">شاهد الفيديو لمعرفة خطوات التصويت، ودعمك يهمّنا.</p>
+      <video class="vote-video" controls preload="none"
+             poster="${CONFIG.VOTING_POSTER}" playsinline>
+        <source src="${CONFIG.VOTING_VIDEO}" type="video/mp4" />
+        متصفحك لا يدعم تشغيل الفيديو.
+      </video>
+    </div>
+    <div class="community-links">
+      <a class="btn btn-tiktok" href="${CONFIG.TIKTOK_URL}" target="_blank" rel="noopener">
+        <span aria-hidden="true">🎵</span> حساب المحامي فايز العاسمي في تيك توك
+      </a>
+      <a class="btn btn-feedback" href="${CONFIG.FEEDBACK_FORM}" target="_blank" rel="noopener">
+        <span aria-hidden="true">✍️</span> الشكاوى والمقترحات
+      </a>
+    </div>
   </div>`;
 }
 
@@ -111,6 +149,7 @@ function stepIntro() {
     </ul>
     <p class="muted">النتيجة استرشادية، وللمحكمة العدول عنها إذا اقتضت مصلحة المحضون خلاف ذلك.</p>
     ${navBtns(false, 'ابدأ الكاشف')}
+    ${communityBlock('intro')}
   </div>`;
 }
 
@@ -347,10 +386,25 @@ function stepResults() {
           <label class="objection">بيّن أسباب ذلك، ومن تراه أصلح للحضانة، والمصالح التي تتحقق للمحضون ببقائه معه:
             <textarea data-obj="${i}" rows="4" placeholder="مثال: أرى أن مصلحة المحضون التعليمية والصحية تتحقق مع ... للأسباب الآتية ...">${esc(c.objection)}</textarea>
           </label>
-          ${c.objection.trim().length > 20 ? `
-            <p class="note">ما ذكرته يدخل ضمن اعتبارات «مصلحة المحضون» التي تملك المحكمة بموجبها العدول عن الترتيب النظامي. وثّق هذه المصالح بالأدلة (تقارير مدرسية أو طبية، شهود، استقرار السكن)، واعرضها على محامٍ مختص لصياغتها في دعوى أو دفع.</p>` : ''}
+          <div class="analyze-row">
+            <button class="btn btn-primary btn-analyze" data-analyze="${i}" ${c.objection.trim().length < 10 ? 'disabled' : ''}>
+              تحليل أسبابي بالذكاء الاصطناعي
+            </button>
+            <span class="analyze-hint">اكتب 10 أحرف على الأقل لتفعيل التحليل</span>
+          </div>
+          <div class="analyze-out" id="analyzeOut-${i}">${c.analysis ? renderAnalysis(c.analysis) : ''}</div>
         ` : ''}
         ${c.convinced === 'yes' ? `<p class="note ok">تم اعتماد النتيجة لهذا المحضون.</p>` : ''}
+      </div>
+
+      <!-- خدمة الاستئناف -->
+      <div class="appeal-box">
+        <div class="appeal-head"><span aria-hidden="true">📄</span> خدمة رفع استئناف على حكم الحضانة</div>
+        <p>إن صدر بحقك حكم حضانة وترى أن مصلحة المحضون تقتضي خلافه، يمكنك طلب خدمة إعداد ورفع لائحة استئناف عبر محامٍ مختص.</p>
+        <a class="btn btn-appeal" target="_blank" rel="noopener"
+           href="${waLink('أرغب في خدمة رفع استئناف على حكم حضانة بخصوص المحضون: ' + (esc(c.name) || 'رقم ' + (i + 1)))}">
+          اطلب خدمة الاستئناف عبر واتساب
+        </a>
       </div>
     </article>`;
   }).join('');
@@ -359,6 +413,7 @@ function stepResults() {
     <h2>النتيجة</h2>
     ${cards}
     ${summaryBlock()}
+    ${communityBlock('results')}
     <div class="nav-row">
       <button class="btn btn-ghost" data-nav="back">السابق</button>
       <button class="btn btn-primary" id="restart">بدء كاشف جديد</button>
@@ -475,11 +530,20 @@ function bindPanel() {
     });
   });
 
-  // سبب عدم الاقتناع
+  // سبب عدم الاقتناع — تحديث حي دون إعادة رسم كامل (حتى لا يقفز المؤشر)
   panel.querySelectorAll('[data-obj]').forEach(t => {
-    t.addEventListener('input', () => { state.children[+t.dataset.obj].objection = t.value; });
-    t.addEventListener('change', () => render());
+    t.addEventListener('input', () => {
+      const i = +t.dataset.obj;
+      state.children[i].objection = t.value;
+      const btn = panel.querySelector(`[data-analyze="${i}"]`);
+      if (btn) btn.disabled = t.value.trim().length < 10;
+    });
   });
+
+  // زر تحليل الذكاء الاصطناعي
+  panel.querySelectorAll('[data-analyze]').forEach(b => b.addEventListener('click', () => {
+    runAnalysis(+b.dataset.analyze);
+  }));
 
   // أزرار التعريف
   panel.querySelectorAll('.def-btn').forEach(b => b.addEventListener('click', () => {
@@ -518,5 +582,88 @@ function showToast(msg) {
 $('#defClose').addEventListener('click', () => $('#defModal').classList.add('hidden'));
 $('#defModal').addEventListener('click', e => { if (e.target.id === 'defModal') e.target.classList.add('hidden'); });
 $('#closeBanner').addEventListener('click', () => $('#lawyerBanner').classList.add('hidden'));
+
+/* ============================================================
+   تحليل الذكاء الاصطناعي (Gemini عبر خادم Vercel)
+   ============================================================ */
+function renderAnalysis(text) {
+  return `<div class="ai-card">
+    <div class="ai-card-head"><span aria-hidden="true">🤖</span> تحليل استرشادي</div>
+    <div class="ai-card-body">${esc(text).replace(/\n/g, '<br>')}</div>
+    <a class="btn btn-appeal ai-wa" target="_blank" rel="noopener"
+       href="${waLink('أرغب في مناقشة تحليل حالتي مع محامٍ مختص.')}">
+      ناقش هذا مع محامٍ مختص
+    </a>
+  </div>`;
+}
+
+async function runAnalysis(i) {
+  const c = state.children[i];
+  const out = document.getElementById('analyzeOut-' + i);
+  const btn = panel.querySelector(`[data-analyze="${i}"]`);
+  if (!c.objection || c.objection.trim().length < 10) { showToast('اكتب أسبابك أولًا (10 أحرف على الأقل).'); return; }
+
+  if (out) out.innerHTML = `<div class="ai-loading">جارٍ التحليل…</div>`;
+  if (btn) btn.disabled = true;
+
+  try {
+    const r = state.results[i];
+    const res = await fetch(CONFIG.ANALYZE_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        objection: c.objection,
+        childName: c.name || ('المحضون رقم ' + (i + 1)),
+        currentWinner: r ? r.winnerLabel : '',
+        age: c.age,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      if (out) out.innerHTML = `<p class="note danger">${esc(data.error || 'تعذّر التحليل حاليًا.')} يمكنك التواصل مع المحامي مباشرة.</p>`;
+    } else {
+      c.analysis = data.analysis;
+      if (out) out.innerHTML = renderAnalysis(data.analysis);
+    }
+  } catch (e) {
+    if (out) out.innerHTML = `<p class="note danger">تعذّر الاتصال بخدمة التحليل. تأكد من نشر الموقع على Vercel، أو تواصل مع المحامي مباشرة.</p>`;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* ============================================================
+   ربط أزرار واتساب الثابتة
+   ============================================================ */
+(function wireWhatsApp() {
+  const fab = document.getElementById('waFab');
+  if (fab) fab.href = waLink();
+  const banner = document.getElementById('bannerWa');
+  if (banner) banner.href = waLink('وصلتني إحالة من الكاشف لوجود نقطة تحتاج تحققًا (غير متأكد).');
+})();
+
+/* ============================================================
+   عداد المستخدمين الحقيقي
+   ============================================================ */
+(async function visitorCounter() {
+  const el = document.getElementById('vcNum');
+  if (!el) return;
+  try {
+    // نزيد العداد مرة واحدة لكل جلسة متصفح
+    const isNew = !sessionStorage.getItem('kashif_counted');
+    const method = isNew ? 'POST' : 'GET';
+    const res = await fetch(CONFIG.COUNTER_ENDPOINT, { method });
+    const data = await res.json();
+    if (isNew) sessionStorage.setItem('kashif_counted', '1');
+    if (data && typeof data.count === 'number') {
+      el.textContent = data.count.toLocaleString('ar-EG');
+    } else {
+      // العداد غير مفعّل بعد
+      document.getElementById('visitorCounter').style.display = 'none';
+    }
+  } catch (e) {
+    document.getElementById('visitorCounter').style.display = 'none';
+  }
+})();
 
 render();

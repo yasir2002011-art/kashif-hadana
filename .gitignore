@@ -1,4 +1,7 @@
 .DS_Store
 Thumbs.db
 node_modules/
-.vscode/
+.vercel
+.env
+.env.local
+.env*.local
